@@ -1,0 +1,163 @@
+<!doctype html>
+
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VLESS → sing-box & Clash Meta Converter (Multi)</title>
+  <style>
+    body{background:#0f1724;color:#e6eef8;font-family:Inter,ui-sans-serif;padding:28px;margin:0}
+    .wrap{max-width:960px;margin:0 auto}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:#9ca3af;font-size:13px}
+    .card{background:#111827;padding:18px;border-radius:12px;margin-top:18px}
+    textarea{width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:#0b1220;color:#e6eef8}
+    button{background:#22c55e;border:none;padding:10px 14px;border-radius:9px;color:#042014;font-weight:600;cursor:pointer;margin-right:8px}
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#9ca3af}
+    pre{background:#020617;padding:14px;border-radius:8px;overflow:auto;color:#cfeee2;margin-top:12px}
+    h2{margin-top:20px;font-size:16px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>VLESS → sing-box & Clash Meta Converter</h1>
+    <p class="lead">Paste beberapa VLESS URI (pisah baris), klik Convert untuk mendapatkan JSON sing-box dan config Clash Meta</p><div class="card">
+  <textarea id="vless" rows="6" placeholder="vless://uuid@host:port?...#Name"></textarea>
+  <div style="margin-top:12px">
+    <button id="convert">Convert</button>
+    <button id="copySb" class="secondary">Copy sing-box</button>
+    <button id="copyCm" class="secondary">Copy Clash Meta</button>
+  </div>
+
+  <h2>sing-box JSON output</h2>
+  <pre id="outputSb">{}</pre>
+
+  <h2>Clash Meta YAML output</h2>
+  <pre id="outputCm">proxies: []</pre>
+</div>
+
+  </div>  <script>
+    function parseQuery(q) {
+      if (!q) return {};
+      return q.split('&').reduce((acc,p)=>{
+        const [k,v] = p.split('=');
+        try{acc[decodeURIComponent(k)] = decodeURIComponent(v||'');}catch(e){acc[k]=v||''}
+        return acc
+      },{})
+    }
+
+    function parseVless(uri) {
+      uri = uri.trim();
+      if (!uri.startsWith('vless://')) return null;
+      const after = uri.slice(8);
+      const [main, frag] = after.split('#');
+      const [left, qstring] = main.split('?');
+      const fragment = frag ? decodeURIComponent(frag) : '';
+      const at = left.indexOf('@');
+      if (at === -1) return null;
+      const uuid = left.slice(0, at);
+      let hostport = left.slice(at+1);
+      let host='', port='';
+      const colon = hostport.lastIndexOf(':');
+      if (colon !== -1) {host=hostport.slice(0,colon);port=hostport.slice(colon+1);} else {host=hostport;}
+      const params = parseQuery(qstring||'');
+      return {uuid, host, port, params, name: fragment};
+    }
+
+    function buildSingboxOutbound(parsed) {
+      if (!parsed) return null;
+      const {uuid, host, port, params, name} = parsed;
+      const type = (params.type || 'tcp').toLowerCase();
+      const path = params.path ? decodeURIComponent(params.path) : '';
+      const headerHost = params.host || null;
+      const security = (params.security || '').toLowerCase();
+      const tlsEnabled = (security === 'tls' || params.tls === 'true' || params.tls === '1');
+      const tagName = name || `VLESS-${host}-${port}`;
+
+      const outbound = {
+        type: 'vless',
+        tag: tagName,
+        domain_resolver: { server: 'dns_xl1', strategy: 'prefer_ipv4' },
+        server: host,
+        server_port: port ? Number(port) : 80,
+        uuid: uuid,
+        tls: { enabled: tlsEnabled, insecure: false, utls: { enabled: false, fingerprint: 'edge' } },
+        multiplex: { enabled: true, protocol: 'smux', max_streams: 32 },
+        transport: { type: type },
+        packet_encoding: params['packet_encoding'] || 'xudp'
+      };
+      if (type === 'ws') {
+        outbound.transport = { type:'ws', path: path||'/', headers:{} };
+        if (headerHost) outbound.transport.headers['Host'] = headerHost;
+      }
+      return outbound;
+    }
+
+    function buildClashMeta(parsed) {
+      if (!parsed) return null;
+      const {uuid, host, port, params, name} = parsed;
+      const type = (params.type || 'tcp').toLowerCase();
+      const path = params.path ? decodeURIComponent(params.path) : '/';
+      const headerHost = params.host || host;
+      const tlsEnabled = (params.security||'').toLowerCase()==='tls';
+      const proxy = {
+        name: name || `VLESS-${host}-${port}`,
+        server: host,
+        port: port?Number(port):80,
+        type: 'vless',
+        uuid: uuid,
+        cipher: 'auto',
+        tls: tlsEnabled,
+        'skip-cert-verify': true,
+        servername: headerHost,
+        network: type,
+        udp: true
+      };
+      if (type==='ws') {
+        proxy['ws-opts']={path:path,headers:{Host:headerHost}};
+      }
+      return proxy;
+    }
+
+    document.getElementById('convert').addEventListener('click',()=>{
+      const lines=document.getElementById('vless').value.trim().split(/\n+/);
+      const sbOutbounds=[];
+      const cmProxies=[];
+      lines.forEach(line=>{
+        const parsed=parseVless(line);
+        if (!parsed) return;
+        const sb=buildSingboxOutbound(parsed);
+        const cm=buildClashMeta(parsed);
+        if (sb) sbOutbounds.push(sb);
+        if (cm) cmProxies.push(cm);
+      });
+      document.getElementById('outputSb').textContent=JSON.stringify({outbounds:sbOutbounds},null,2);
+      let yaml='proxies:\n';
+      cmProxies.forEach(p=>{
+        yaml+='  - name: '+p.name+'\n';
+        yaml+='    server: '+p.server+'\n';
+        yaml+='    port: '+p.port+'\n';
+        yaml+='    type: vless\n';
+        yaml+='    uuid: '+p.uuid+'\n';
+        yaml+='    cipher: auto\n';
+        yaml+='    tls: '+(p.tls?'true':'false')+'\n';
+        yaml+='    skip-cert-verify: true\n';
+        yaml+='    servername: '+p.servername+'\n';
+        yaml+='    network: ws\n';
+        yaml+='    ws-opts:\n';
+        yaml+='      path: '+p['ws-opts'].path+'\n';
+        yaml+='      headers:\n';
+        yaml+='        Host: '+p['ws-opts'].headers.Host+'\n';
+        yaml+='    udp: true\n';
+      });
+      document.getElementById('outputCm').textContent=yaml;
+    });
+
+    document.getElementById('copySb').addEventListener('click',()=>{
+      navigator.clipboard.writeText(document.getElementById('outputSb').textContent);
+    });
+    document.getElementById('copyCm').addEventListener('click',()=>{
+      navigator.clipboard.writeText(document.getElementById('outputCm').textContent);
+    });
+  </script></body>
+  </html>
