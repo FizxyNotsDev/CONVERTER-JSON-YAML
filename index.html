@@ -1,163 +1,563 @@
-<!doctype html>
-
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>VLESS → sing-box & Clash Meta Converter (Multi)</title>
-  <style>
-    body{background:#0f1724;color:#e6eef8;font-family:Inter,ui-sans-serif;padding:28px;margin:0}
-    .wrap{max-width:960px;margin:0 auto}
-    h1{font-size:20px;margin:0}
-    p.lead{margin:0;color:#9ca3af;font-size:13px}
-    .card{background:#111827;padding:18px;border-radius:12px;margin-top:18px}
-    textarea{width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:#0b1220;color:#e6eef8}
-    button{background:#22c55e;border:none;padding:10px 14px;border-radius:9px;color:#042014;font-weight:600;cursor:pointer;margin-right:8px}
-    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#9ca3af}
-    pre{background:#020617;padding:14px;border-radius:8px;overflow:auto;color:#cfeee2;margin-top:12px}
-    h2{margin-top:20px;font-size:16px}
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X-RAY Konverter Multi-Mode</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --card-color: #0f0f1a;
+            --text-color: #e4e4f7;
+            --accent-color: #00bcd4; /* Biru Neon */
+            --error-color: #ff416c;
+            --success-color: #4CAF50;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: var(--card-color);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            color: var(--accent-color);
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 0 5px rgba(0, 188, 212, 0.5);
+        }
+        
+        /* TAB Styling */
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+        }
+        .tab-button {
+            padding: 12px 20px;
+            cursor: pointer;
+            border: none;
+            background-color: #1e1e3f;
+            color: var(--text-color);
+            border-radius: 8px 8px 0 0;
+            transition: background-color 0.3s;
+            font-weight: bold;
+        }
+        .tab-button:hover {
+            background-color: #2a2a4f;
+        }
+        .tab-button.active {
+            background-color: var(--card-color);
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--accent-color);
+        }
+        .tab-content {
+            display: none;
+            padding-top: 20px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .panel {
+            padding: 20px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            background-color: #1e1e3f;
+        }
+
+        /* --- Kontrol Input --- */
+        .controls label {
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+        
+        .controls select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .controls select, .controls input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            border: 1px solid #333;
+            background-color: #2a2a4f;
+            color: var(--text-color);
+            box-sizing: border-box;
+        }
+        
+        /* Textarea Input/Output */
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 15px;
+            border: 2px solid var(--accent-color);
+            border-radius: 8px;
+            background-color: #11111f;
+            color: var(--success-color); /* Warna Teks JSON/URI */
+            font-family: var(--font-mono);
+            font-size: 14px;
+            resize: none;
+            box-sizing: border-box;
+            box-shadow: 0 0 10px rgba(0, 188, 212, 0.3);
+        }
+
+        /* Tombol */
+        .btn-convert {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--accent-color);
+            color: var(--bg-color);
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            margin-top: 20px;
+        }
+
+        .btn-convert:hover {
+            background-color: #0097a7;
+            transform: translateY(-2px);
+        }
+
+        .btn-copy, .btn-download {
+            padding: 10px 15px;
+            background-color: #4a4a75;
+            color: var(--text-color);
+            border: none;
+            border-radius: 5px;
+            margin-right: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn-copy:hover { background-color: #6a6a95; }
+        .btn-download:hover { background-color: #6a6a95; }
+
+        /* Notifikasi */
+        .notification {
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-weight: bold;
+            display: none;
+            text-align: center;
+        }
+
+        .notification.error {
+            background-color: var(--error-color);
+            color: white;
+        }
+
+        .notification.success {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        #loading-bar {
+            height: 10px;
+            background-color: #333;
+            border-radius: 5px;
+            margin-top: 20px;
+            overflow: hidden;
+            display: none;
+        }
+        #progress {
+            width: 0;
+            height: 100%;
+            background-color: var(--accent-color);
+            transition: width 0.5s ease-in-out;
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+    </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>VLESS → sing-box & Clash Meta Converter</h1>
-    <p class="lead">Paste beberapa VLESS URI (pisah baris), klik Convert untuk mendapatkan JSON sing-box dan config Clash Meta</p><div class="card">
-  <textarea id="vless" rows="6" placeholder="vless://uuid@host:port?...#Name"></textarea>
-  <div style="margin-top:12px">
-    <button id="convert">Convert</button>
-    <button id="copySb" class="secondary">Copy sing-box</button>
-    <button id="copyCm" class="secondary">Copy Clash Meta</button>
-  </div>
 
-  <h2>sing-box JSON output</h2>
-  <pre id="outputSb">{}</pre>
+<div class="container">
+    <h1>X-RAY Konverter Multi-Mode</h1>
+    
+    <div class="tabs">
+        <button class="tab-button active" onclick="changeMode('uri-mode')">1. VLESS to Konfigurasi Biz Lite</button>
+        <button class="tab-button" onclick="changeMode('json-mode')">2. VLESS to Outbound SingBox JSON</button>
+    </div>
 
-  <h2>Clash Meta YAML output</h2>
-  <pre id="outputCm">proxies: []</pre>
+    <div id="uri-mode" class="tab-content active">
+        <p style="text-align: center; color: #a0a0c7;">Mode ini mengkonversi URI VLESS ke URI VLESS dengan injeksi Bug Host/Wildcard baru.</p>
+        <div class="grid-layout">
+            <div class="panel controls">
+                <h2>⚙️ Injection Settings</h2>
+                <label for="uri-input">Masukkan URI VLESS (Satu per baris):</label>
+                <textarea id="uri-input" placeholder="vless://UUID@server:port?path=...#Remark"></textarea>
+
+                <label for="bug-host">Pilih Bug Wildcard Mode (Host Target Baru):</label>
+                <select id="bug-host">
+                    <option value="ava.game.naver.com">ava.game.naver.com</option>
+                    <option value="play.google.com">play.google.com</option>
+                    <option value="cdn.cloudflare.com">cdn.cloudflare.com</option>
+                    <option value="www.google.com">www.google.com</option>
+                </select>
+                <p style="font-size: 12px; color: #a0a0c7;">*Wildcard Baru: Bug Host + Host Akun Asli.</p>
+
+                <div id="uri-loading-bar" class="loading-bar"><div id="uri-progress"></div></div>
+                <button class="btn-convert" onclick="startUriConversion()">⚡ INITIATE INJECTION</button>
+                <div id="uri-status-notification" class="notification"></div>
+            </div>
+            <div class="panel">
+                <h2>🔗 Generated VLESS URI(s)</h2>
+                <textarea id="uri-output" placeholder="[Hasil Konversi URI akan muncul di sini...]" readonly></textarea>
+                <div style="margin-top: 15px;">
+                    <button class="btn-copy" onclick="copyOutput('uri-output', 'uri-status-notification')">Salin URI</button>
+                    <button class="btn-download" onclick="downloadOutput('uri-output', 'vless_config_injected.txt', 'uri-status-notification')">Unduh TXT</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="json-mode" class="tab-content">
+        <p style="text-align: center; color: #a0a0c7;">Mode ini mengkonversi URI VLESS menjadi konfigurasi Outbound SingBox JSON (Pure Decoding).</p>
+        <div class="grid-layout">
+            <div class="panel controls">
+                <h2>⚙️ Decoding Settings</h2>
+                <label for="json-uri-input">Masukkan URI VLESS (Satu per baris):</label>
+                <textarea id="json-uri-input" placeholder="vless://UUID@server:port?path=...#Remark"></textarea>
+                
+                <label for="json-bug-host" style="color: #999;">Pilih Bug Wildcard Mode (Dinonaktifkan)</label>
+                <select id="json-bug-host" disabled>
+                    <option>Tidak Ada Perubahan Domain</option>
+                </select>
+                <p style="font-size: 12px; color: #a0a0c7;">*Semua nilai Host, SNI, dan Server akan dipertahankan sesuai URI.</p>
+
+                <div id="json-loading-bar" class="loading-bar"><div id="json-progress"></div></div>
+                <button class="btn-convert" onclick="startJsonConversion()">⚡ INITIATE DECODING</button>
+                <div id="json-status-notification" class="notification"></div>
+            </div>
+            <div class="panel">
+                <h2>📁 Generated Outbound SingBox JSON</h2>
+                <textarea id="json-output" placeholder="[Hasil Konversi JSON akan muncul di sini...]" readonly></textarea>
+                <div style="margin-top: 15px;">
+                    <button class="btn-copy" onclick="copyOutput('json-output', 'json-status-notification')">Salin JSON</button>
+                    <button class="btn-download" onclick="downloadOutput('json-output', 'singbox_outbound.json', 'json-status-notification')">Unduh JSON</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
-  </div>  <script>
-    function parseQuery(q) {
-      if (!q) return {};
-      return q.split('&').reduce((acc,p)=>{
-        const [k,v] = p.split('=');
-        try{acc[decodeURIComponent(k)] = decodeURIComponent(v||'');}catch(e){acc[k]=v||''}
-        return acc
-      },{})
+<script>
+    // --- UTILITIES ---
+
+    function urlDecode(str) {
+        try {
+            return decodeURIComponent(str.replace(/\+/g, ' '));
+        } catch (e) {
+            return str;
+        }
     }
 
-    function parseVless(uri) {
-      uri = uri.trim();
-      if (!uri.startsWith('vless://')) return null;
-      const after = uri.slice(8);
-      const [main, frag] = after.split('#');
-      const [left, qstring] = main.split('?');
-      const fragment = frag ? decodeURIComponent(frag) : '';
-      const at = left.indexOf('@');
-      if (at === -1) return null;
-      const uuid = left.slice(0, at);
-      let hostport = left.slice(at+1);
-      let host='', port='';
-      const colon = hostport.lastIndexOf(':');
-      if (colon !== -1) {host=hostport.slice(0,colon);port=hostport.slice(colon+1);} else {host=hostport;}
-      const params = parseQuery(qstring||'');
-      return {uuid, host, port, params, name: fragment};
+    function urlEncode(str) {
+        // Encode URI Component tapi biarkan karakter tertentu seperti '/'
+        return encodeURIComponent(str).replace(/[!'()*]/g, function(c) {
+            return '%' + c.charCodeAt(0).toString(16);
+        });
     }
 
-    function buildSingboxOutbound(parsed) {
-      if (!parsed) return null;
-      const {uuid, host, port, params, name} = parsed;
-      const type = (params.type || 'tcp').toLowerCase();
-      const path = params.path ? decodeURIComponent(params.path) : '';
-      const headerHost = params.host || null;
-      const security = (params.security || '').toLowerCase();
-      const tlsEnabled = (security === 'tls' || params.tls === 'true' || params.tls === '1');
-      const tagName = name || `VLESS-${host}-${port}`;
-
-      const outbound = {
-        type: 'vless',
-        tag: tagName,
-        domain_resolver: { server: 'dns_xl1', strategy: 'prefer_ipv4' },
-        server: host,
-        server_port: port ? Number(port) : 80,
-        uuid: uuid,
-        tls: { enabled: tlsEnabled, insecure: false, utls: { enabled: false, fingerprint: 'edge' } },
-        multiplex: { enabled: true, protocol: 'smux', max_streams: 32 },
-        transport: { type: type },
-        packet_encoding: params['packet_encoding'] || 'xudp'
-      };
-      if (type === 'ws') {
-        outbound.transport = { type:'ws', path: path||'/', headers:{} };
-        if (headerHost) outbound.transport.headers['Host'] = headerHost;
-      }
-      return outbound;
+    function showNotification(message, type, targetId) {
+        const notif = document.getElementById(targetId);
+        notif.textContent = message;
+        notif.className = `notification ${type}`;
+        notif.style.display = 'block';
+        setTimeout(() => {
+            notif.style.display = 'none';
+        }, 5000);
     }
 
-    function buildClashMeta(parsed) {
-      if (!parsed) return null;
-      const {uuid, host, port, params, name} = parsed;
-      const type = (params.type || 'tcp').toLowerCase();
-      const path = params.path ? decodeURIComponent(params.path) : '/';
-      const headerHost = params.host || host;
-      const tlsEnabled = (params.security||'').toLowerCase()==='tls';
-      const proxy = {
-        name: name || `VLESS-${host}-${port}`,
-        server: host,
-        port: port?Number(port):80,
-        type: 'vless',
-        uuid: uuid,
-        cipher: 'auto',
-        tls: tlsEnabled,
-        'skip-cert-verify': true,
-        servername: headerHost,
-        network: type,
-        udp: true
-      };
-      if (type==='ws') {
-        proxy['ws-opts']={path:path,headers:{Host:headerHost}};
-      }
-      return proxy;
-    }
+    function changeMode(modeId) {
+        const contents = document.querySelectorAll('.tab-content');
+        const buttons = document.querySelectorAll('.tab-button');
+        
+        contents.forEach(content => content.classList.remove('active'));
+        buttons.forEach(button => button.classList.remove('active'));
 
-    document.getElementById('convert').addEventListener('click',()=>{
-      const lines=document.getElementById('vless').value.trim().split(/\n+/);
-      const sbOutbounds=[];
-      const cmProxies=[];
-      lines.forEach(line=>{
-        const parsed=parseVless(line);
-        if (!parsed) return;
-        const sb=buildSingboxOutbound(parsed);
-        const cm=buildClashMeta(parsed);
-        if (sb) sbOutbounds.push(sb);
-        if (cm) cmProxies.push(cm);
-      });
-      document.getElementById('outputSb').textContent=JSON.stringify({outbounds:sbOutbounds},null,2);
-      let yaml='proxies:\n';
-      cmProxies.forEach(p=>{
-        yaml+='  - name: '+p.name+'\n';
-        yaml+='    server: '+p.server+'\n';
-        yaml+='    port: '+p.port+'\n';
-        yaml+='    type: vless\n';
-        yaml+='    uuid: '+p.uuid+'\n';
-        yaml+='    cipher: auto\n';
-        yaml+='    tls: '+(p.tls?'true':'false')+'\n';
-        yaml+='    skip-cert-verify: true\n';
-        yaml+='    servername: '+p.servername+'\n';
-        yaml+='    network: ws\n';
-        yaml+='    ws-opts:\n';
-        yaml+='      path: '+p['ws-opts'].path+'\n';
-        yaml+='      headers:\n';
-        yaml+='        Host: '+p['ws-opts'].headers.Host+'\n';
-        yaml+='    udp: true\n';
-      });
-      document.getElementById('outputCm').textContent=yaml;
+        document.getElementById(modeId).classList.add('active');
+        document.querySelector(`.tab-button[onclick*="${modeId}"]`).classList.add('active');
+    }
+    
+    // Set default tab on load (Sekarang URI-Mode menjadi default)
+    document.addEventListener('DOMContentLoaded', () => {
+        changeMode('uri-mode'); 
     });
 
-    document.getElementById('copySb').addEventListener('click',()=>{
-      navigator.clipboard.writeText(document.getElementById('outputSb').textContent);
-    });
-    document.getElementById('copyCm').addEventListener('click',()=>{
-      navigator.clipboard.writeText(document.getElementById('outputCm').textContent);
-    });
-  </script></body>
-  </html>
+    // --- LOGIKA COPY DAN DOWNLOAD (General) ---
+
+    function copyOutput(outputId, notifId) {
+        const outputElement = document.getElementById(outputId);
+        if (outputElement.value) {
+            outputElement.select();
+            document.execCommand('copy');
+            showNotification('Berhasil disalin ke clipboard!', 'success', notifId);
+        } else {
+            showNotification('Output kosong. Lakukan konversi terlebih dahulu.', 'error', notifId);
+        }
+    }
+
+    function downloadOutput(outputId, filename, notifId) {
+        const outputElement = document.getElementById(outputId);
+        if (outputElement.value) {
+            const mimeType = filename.endsWith('.json') ? 'application/json' : 'text/plain';
+            const blob = new Blob([outputElement.value], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showNotification('File berhasil diunduh!', 'success', notifId);
+        } else {
+            showNotification('Output kosong. Lakukan konversi terlebih dahulu.', 'error', notifId);
+        }
+    }
+
+    // ===================================================
+    // --- LOGIKA 1: VLESS to Konfigurasi Biz Lite (URI-ke-URI) ---
+    // ===================================================
+
+    function parseAndInjectUri(uri, bugHost) {
+        const regex = /^vless:\/\/(.*?)\@(.+?)\:(\d+)\?(.+?)(#(.+))?$/;
+        const match = uri.match(regex);
+
+        if (!match) return null;
+
+        const uuid = match[1];
+        const serverAddr = match[2]; // Server Asli (Contoh: 1-1-1-1.my)
+        const serverPort = match[3];
+        const queryStr = match[4];
+        let remark = match[6] || `Konversi-${Math.random().toString(36).substring(7)}`;
+
+        const queryParams = new URLSearchParams(queryStr);
+        const path = queryParams.get('path');
+        const security = queryParams.get('security');
+        const encryption = queryParams.get('encryption') || 'none';
+        const fp = queryParams.get('fp'); // Ambil fp jika ada
+        const type = queryParams.get('type') || 'ws';
+        
+        // 1. Tentukan Wildcard Baru: Bug Host + Host Server Asli
+        const wildcardBaru = `${bugHost}.${serverAddr}`; // Contoh: ava.game.naver.com.1-1-1-1.my
+
+        // 2. Buat Query String Baru
+        const newQueryParams = new URLSearchParams();
+        newQueryParams.set('path', path);
+        newQueryParams.set('security', security);
+        newQueryParams.set('encryption', encryption);
+        newQueryParams.set('host', wildcardBaru); // INJEKSI HOST BARU
+        newQueryParams.set('type', type);
+        newQueryParams.set('sni', wildcardBaru); // INJEKSI SNI BARU
+        
+        // Pertahankan parameter lain seperti fp
+        if (fp) newQueryParams.set('fp', fp);
+
+        // 3. Gabungkan menjadi URI VLESS Baru
+        const newUri = `vless://${uuid}@${bugHost}:${serverPort}?${newQueryParams.toString()}#${urlEncode(remark)}`;
+
+        return newUri;
+    }
+
+    function startUriConversion() {
+        const uriInput = document.getElementById('uri-input').value.trim();
+        const bugHost = document.getElementById('bug-host').value;
+        const uriOutput = document.getElementById('uri-output');
+        const loadingBar = document.getElementById('uri-loading-bar');
+        const progressBar = document.getElementById('uri-progress');
+        const notifId = 'uri-status-notification';
+
+        uriOutput.value = "";
+        showNotification("Memulai injeksi Bug Host ke URI VLESS...", 'info', notifId);
+        
+        const uris = uriInput.split('\n').map(u => u.trim()).filter(u => u.startsWith('vless://'));
+        if (uris.length === 0) {
+            showNotification("ERROR: Tidak ada URI VLESS yang valid ditemukan.", 'error', notifId);
+            return;
+        }
+
+        loadingBar.style.display = 'block';
+        progressBar.style.width = '0%';
+        let convertedUris = [];
+        let errorCount = 0;
+
+        const totalUris = uris.length;
+        let processedCount = 0;
+
+        const processNext = () => {
+            if (processedCount < totalUris) {
+                const uri = uris[processedCount];
+                const newUri = parseAndInjectUri(uri, bugHost); 
+
+                if (newUri) {
+                    convertedUris.push(newUri);
+                } else {
+                    errorCount++;
+                }
+
+                processedCount++;
+                const progressPercent = (processedCount / totalUris) * 100;
+                progressBar.style.width = progressPercent + '%';
+                
+                setTimeout(processNext, 50);
+            } else {
+                loadingBar.style.display = 'none';
+
+                if (convertedUris.length === 0) {
+                    showNotification("ERROR: Konversi Gagal. Tidak ada akun yang berhasil diinjeksi.", 'error', notifId);
+                    return;
+                }
+
+                uriOutput.value = convertedUris.join('\n');
+
+                showNotification(`✅ INJECTION COMPLETE! ${convertedUris.length} URI berhasil diinjeksi. ${errorCount} gagal.`, 'success', notifId);
+            }
+        };
+
+        processNext();
+    }
+    
+    // ===================================================
+    // --- LOGIKA 2: VLESS to Outbound SingBox JSON (Pure Decoding) ---
+    // ===================================================
+
+    function parseVlessUriToJson(uri) {
+        const regex = /^vless:\/\/(.*?)\@(.+?)\:(\d+)\?(.+?)(#(.+))?$/;
+        const match = uri.match(regex);
+
+        if (!match) return null;
+
+        const uuid = match[1];
+        const serverAddr = match[2];
+        const serverPort = parseInt(match[3]);
+        const queryStr = match[4];
+        const remark = match[6] || `Konversi-${Math.random().toString(36).substring(7)}`;
+
+        const queryParams = new URLSearchParams(queryStr);
+        const path = queryParams.get('path');
+        const security = queryParams.get('security');
+        const existingSni = queryParams.get('sni'); 
+        const existingHost = queryParams.get('host');
+
+        if (!uuid || !serverPort || !path || !existingSni || !existingHost) return null;
+
+        // Struktur Outbound SingBox/X-Ray
+        return {
+            "tag": remark,
+            "type": "vless",
+            "server": serverAddr,
+            "server_port": serverPort,
+            "uuid": uuid,
+            "flow": null,
+            "packet_encoding": "xudp",
+            "tls": {
+                "enabled": (security === 'tls'),
+                "insecure": true,
+                "server_name": existingSni
+            },
+            "transport": {
+                "type": "ws",
+                "path": urlDecode(path),
+                "headers": {
+                    "Host": existingHost
+                }
+            },
+            "multiplex": {
+                "enabled": false
+            }
+        };
+    }
+
+    function startJsonConversion() {
+        const uriInput = document.getElementById('json-uri-input').value.trim();
+        const jsonOutput = document.getElementById('json-output');
+        const loadingBar = document.getElementById('json-loading-bar');
+        const progressBar = document.getElementById('json-progress');
+        const notifId = 'json-status-notification';
+
+        jsonOutput.value = "";
+        showNotification("Memulai decoding URI VLESS...", 'info', notifId);
+        
+        const uris = uriInput.split('\n').map(u => u.trim()).filter(u => u.startsWith('vless://'));
+        if (uris.length === 0) {
+            showNotification("ERROR: Tidak ada URI VLESS yang valid ditemukan.", 'error', notifId);
+            return;
+        }
+
+        loadingBar.style.display = 'block';
+        progressBar.style.width = '0%';
+        let outboundsList = [];
+        let errorCount = 0;
+
+        const totalUris = uris.length;
+        let processedCount = 0;
+
+        const processNext = () => {
+            if (processedCount < totalUris) {
+                const uri = uris[processedCount];
+                const outbound = parseVlessUriToJson(uri); 
+
+                if (outbound) {
+                    outboundsList.push(outbound);
+                } else {
+                    errorCount++;
+                }
+
+                processedCount++;
+                const progressPercent = (processedCount / totalUris) * 100;
+                progressBar.style.width = progressPercent + '%';
+                
+                setTimeout(processNext, 50);
+            } else {
+                loadingBar.style.display = 'none';
+
+                if (outboundsList.length === 0) {
+                    showNotification("ERROR: Decoding Gagal. Tidak ada akun yang berhasil diproses.", 'error', notifId);
+                    return;
+                }
+
+                const finalConfig = { "outbounds": outboundsList };
+                const jsonString = JSON.stringify(finalConfig, null, 2);
+                jsonOutput.value = jsonString;
+
+                showNotification(`✅ DECODING COMPLETE! ${outboundsList.length} akun berhasil dikonversi. ${errorCount} gagal.`, 'success', notifId);
+            }
+        };
+
+        processNext();
+    }
+</script>
+
+</body>
+</html>
